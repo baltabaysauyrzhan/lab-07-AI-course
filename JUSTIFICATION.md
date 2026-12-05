@@ -1,66 +1,43 @@
-# JUSTIFICATION — which route, and why
-<!-- STUDENT: replace -->
-
-Replace this whole template with your own text. Delete the line above (the `STUDENT: replace`
-marker) once you have, and delete these instructions and the guiding questions too. Keep the headings
-that follow. Which dimension each section is graded against is in the README.
-
-Two rules for the whole document:
-
-- **Every number you quote must be one your own notebook printed** (it is also in your `results.json`).
-  Give the shop, the fee, the number of seeds and the number of days it comes from.
-- **Argue from the measurements and from the principles underneath them together.** A number with no
-  reason behind it, or a reason with no number, is half an argument.
-
-The guiding questions are prompts, not a form.
-
 ## 1. What was held identical
 
-(Dimension: Correct Application of the Candidate Strategies.)
+In this lab, I wrote `bellman_backup` for value iteration, and I wrote `epsilon_greedy` and `q_update` for Q-learning[cite: 1, 3]. The shop environment, order-up-to sweep, run drivers, and scoring functions were already supplied in the notebook[cite: 3, 10, 11]. Both `check_bellman_backup(bellman_backup)` and `check_q_learning(epsilon_greedy, q_update)` passed all tests[cite: 1, 4]. These checks test array shapes, action masks, greedy selection, random exploration, and single-step updates on small cases, so they do not test full shop episodes, convergence speed, or multi-seed regret[cite: 1, 3].
 
-- Which parts of the three routes did you write, and which were supplied? Did your checks
-  (`check_bellman_backup`, `check_q_learning`) pass, and what do they test and not test?
-- What was the same for all three routes: the shop, γ, the scoring rule, the seeds? Where in the notebook can
-  a reader see it? Was anything *not* the same (for example the days each route used)? Say so.
+All three routes used the same shop parameters, `GAMMA`, scoring rule, and 10 seeds (`SEEDS`) inside each comparison call[cite: 5, 10, 11]. However, resource use was not identical because the routes work differently[cite: 5]. On the lecture shop (`SHOP`, `fee = 0`, 10 seeds, `100,000` days for Q-learning), value iteration used `0` env steps and `25,476` backups because it reads the transition model directly without sampling days, whereas order-up-to sweep used `33,000` env steps and `0` backups, and Q-learning used `100,000` env steps and `100,000` backups[cite: 5, 11].
 
 ## 2. Why each route behaves as it does
 
-(Dimension: Grounding in Computational Principles.)
+Value iteration uses dynamic programming and Bellman backups over a known model table[cite: 1, 5]. Because it computes exact expected values across states without sampling days, I expected `0` env steps and zero regret, which matched the run on the lecture shop (`SHOP`, `fee = 0`, 10 seeds, `100,000` days for Q-learning) with score `8,460.2` tenge, regret `0.0` tenge, `0` env steps, and `25,476` backups[cite: 1, 5, 6, 11]. It cannot be used when the transition model is unknown or when the state-action table is too large for full backups[cite: 1, 5].
 
-- For each route, name the principle underneath it, and say how that principle explains something your
-  run showed. Connect them: what did the principle lead you to expect, and did the run confirm it?
-- For each route, say where it stops applying: a situation in which the principle no longer holds, or
-  the route can no longer be used, and what you would expect to see there.
+Order-up-to sweep evaluates simple order-up-to policies on simulated days and chooses the highest-scoring level[cite: 5, 10, 11]. On the lecture shop (`SHOP`, `fee = 0`, 10 seeds, `100,000` days for Q-learning), a simple order-up-to rule (`level 4`) already matches the optimal policy (`order up to 4 when stock <= 3`) with score `8,460.2` tenge and regret `0.0` tenge because there is no extra penalty for ordering often[cite: 6, 11, 12]. When a fixed delivery fee is added (`fee > 0`), the sweep stops matching the optimum because ordering up every day pays the fixed fee repeatedly and the sweep only searches order-up-to policies[cite: 7, 11, 12].
+
+Q-learning learns from sampled days without a transition model using `epsilon_greedy` exploration and `q_update` updates[cite: 2, 3, 5]. Because updates come from noisy random samples and exploration, I expected spread across seeds and non-zero regret on finite day budgets, which appeared on the lecture shop (`SHOP`, `fee = 0`, 10 seeds, `100,000` days) with score mean `8,421.0` tenge (`sd 41.5`), regret mean `39.2` tenge, `100,000` env steps, and `100,000` backups[cite: 2, 5, 11]. It performs poorly when the day budget is too small or when many state-action pairs are rarely visited[cite: 2, 8].
 
 ## 3. What was measured
 
-(Dimension: Empirical Evidence for the Choice.)
+All comparison measurements used the shop simulator with `GAMMA`, score in tenge, and 10 seeds (`SEEDS`)[cite: 5, 10, 11]. In Part 4c, Q-learning ran for `1000`, `3000`, `10000`, `30000`, and `100000` days using `epsilon_greedy` and `q_update` (with decaying step size and `epsilon` set in the notebook), while the sweep ran 100-day episodes across levels[cite: 2, 3, 8, 11]. Anyone can reproduce these numbers by running the notebook top to bottom with the same code and seeds[cite: 10, 11, 12].
 
-- State your measurements under the conditions they were taken in: the scoring rule, the seeds, the
-  budgets, the fee, the step size and ε. Could someone reproduce them from your code?
-- Quote the numbers, with their spread across seeds. Why did you choose the fee you chose in Part 4?
-- Why is regret, not the score, what you compared? Why the same seeds for every route?
+I chose `FIXED_COST = 200` in Part 4b because in Part 4a (`SHOP_K`, `fee = 200`) the best order-up-to rule (`level 4`, score `5,082.2` tenge) loses clearly to the optimal policy (`6,065.5` tenge, `order up to 6 when stock <= 2`) by `983.3` tenge of regret, since waiting for low stock saves repeated `200`-tenge delivery fees[cite: 9, 10, 12, 13]. In Part 4b (`SHOP_K`, `fee = 200`, 10 seeds, `100,000` days for Q-learning), value iteration got score `6,065.5` tenge (`sd 0.0`, `min 6,065.5`, `max 6,065.5`) and regret `0.0` tenge with `0` env steps and `24,882` backups (`0.02` sec/run)[cite: 13]. In the same run (`SHOP_K`, `fee = 200`, 10 seeds, `100,000` days for Q-learning), order-up-to sweep got score mean `5,082.2` tenge (`sd 0.0`, `min 5,082.2`, `max 5,082.2`) and regret mean `983.3` tenge with `33,000` env steps and `0` backups (`0.78` sec/run), while Q-learning got score mean `5,979.3` tenge (`sd 108.2`, `min 5,691.6`, `max 6,044.3`) and regret mean `86.2` tenge with `100,000` env steps and `100,000` backups (`4.77` sec/run)[cite: 13].
+
+In Part 4c (`SHOP_K`, `fee = 200`, 10 seeds), Q-learning had a lower mean regret than the sweep at every budget because it can learn a threshold-and-target `(s, S)`-style behavior from data instead of being locked into plain order-up-to levels[cite: 12, 14]. At `1,000` days (`SHOP_K`, `fee = 200`, 10 seeds), Q-learning regret mean was `641.8` (`sd 355.3`, `max 1,424.8`) while the sweep (`2` episodes, `2,200` days used) had regret mean `1,004.2` (`max 1,192.5`)[cite: 14]. At `3,000` days (`SHOP_K`, `fee = 200`, 10 seeds), Q-learning regret mean was `351.4` (`sd 221.3`, `max 747.6`) while the sweep (`2` episodes, `2,200` days used) had regret mean `1,004.2` (`max 1,192.5`)[cite: 14]. At `10,000` days (`SHOP_K`, `fee = 200`, 10 seeds), Q-learning regret mean was `204.6` (`sd 203.2`, `max 687.3`) while the sweep (`9` episodes, `9,900` days used) had regret mean `1,004.2` (`max 1,192.5`)[cite: 14]. At `30,000` days (`SHOP_K`, `fee = 200`, 10 seeds), Q-learning regret mean was `46.2` (`sd 40.5`, `max 135.5`) while the sweep (`27` episodes, `29,700` days used) had regret mean `983.3` (`max 983.3`)[cite: 14]. At `100,000` days (`SHOP_K`, `fee = 200`, 10 seeds), Q-learning regret mean was `86.2` (`sd 108.2`, `max 373.9`) while the sweep (`90` episodes, `99,000` days used) had regret mean `983.3` (`max 983.3`)[cite: 14].
+
+We compare regret instead of raw score because regret measures lost tenge relative to the best possible policy on that shop[cite: 11]. We use the same seeds across routes so comparisons are fair and not distorted by different random sequences[cite: 5].
 
 ## 4. The choice, and what would reverse it
 
-(Dimension: Defence of the Selected Solution.)
+I recommend **value iteration** for a shop manager who already knows the transition table and wants the exact best policy without spending real shop days on learning (`0` env steps)[cite: 5, 11]. Spending real days in a shop costs time and can lose money if early orders are poor[cite: 8].
 
-- Which route do you recommend, and for **which shop manager**? Say what that manager knows (the
-  transition table, or only the days that have passed?) and what one day of experience costs them.
-- Against which specific alternatives did your choice win, and by how much? Weigh accuracy against cost.
-- What would change your recommendation: the budget in days, what is known about the shop, a delivery
-  fee, the time you have? State the conditions under which another route should be chosen.
+On `SHOP_K` (`fee = 200`, 10 seeds, `100,000` days for Q-learning), value iteration (`6,065.5` tenge score, `0.0` regret, `0` env steps, `24,882` backups, `0.02` sec/run) beats order-up-to sweep (`5,082.2` tenge score mean, `983.3` regret mean) by `983.3` tenge and beats Q-learning (`5,979.3` tenge score mean, `86.2` regret mean) by `86.2` tenge[cite: 13]. It trades model knowledge and `24,882` table backups for zero regret and zero shop days spent learning[cite: 5, 11, 13].
+
+This choice would change if the manager does not have a model and must learn from shop days instead: then **Q-learning** is better when `fee = 200` (10 seeds), because its mean regret is lower than the sweep at `1000`, `3000`, `10000`, `30000`, and `100000` days[cite: 14]. If `fee = 0` (`SHOP`, 10 seeds, `100,000` days for Q-learning) and you want a simple policy without running value iteration or `100,000` Q-learning days, **order-up-to sweep** already achieves `8,460.2` tenge score mean and `0.0` regret mean[cite: 11, 12].
 
 ## 5. What this comparison cannot settle
 
-(Dimension: Limits and Sensitivity of the Conclusion.)
+These results only test 10 seeds, two main fee setups (`fee = 0` and `fee = 200` in the full route comparison tables, plus the fees in Part 4a), and one set of Q-learning step-size and `epsilon` settings[cite: 5, 9, 11, 13]. In addition, Q-learning seed spread (`sd 108.2` and `max 373.9` on `SHOP_K`, `fee = 200`, 10 seeds, `100,000` days) is larger than its `86.2` tenge mean regret against value iteration and larger than its `46.2` tenge mean regret at `30,000` days (`SHOP_K`, `fee = 200`, 10 seeds)[cite: 13, 14].
 
-- What do your numbers *not* show: how many seeds, how many shops, which settings of the learner you did
-  not vary? Which of your differences are smaller than the spread between seeds?
-- How uncertain is the ranking, and what would you run next to make it more reliable? Say how this
-  tempers the claim you made in section 4.
+Because individual Q-learning runs can vary noticeably around the mean, I would run more seeds, test more shop fee values, and try different step-size and `epsilon` schedules next[cite: 13, 14]. This makes my claim about Q-learning more cautious: its mean regret is strong across the tested budgets, but a single run can still have higher regret[cite: 13, 14].
 
 ## 6. AI-use declaration
 
-Half a page: which AI tools you used in this assignment and for what. If you used none, say so. The rules
-are on the course's AI use policy page in Canvas.
+I used Gemini during this lab to understand the main idea of the lab and the task instructions, check the logic for `bellman_backup`, `epsilon_greedy`, and `q_update`, read the notebook outputs, and draft and format `JUSTIFICATION.md`. I ran all cells myself in Google Colab, checked that `check_bellman_backup` and `check_q_learning` passed, verified the numbers against my notebook output and `results.json`, and reviewed the text before committing.
+
+
